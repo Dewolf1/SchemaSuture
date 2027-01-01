@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { linkSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -114,6 +114,36 @@ export async function dynamicCall(getPath: () => string) {
     expect(matched[1]!.impacts).toHaveLength(1);
     expect(matched[1]!.impacts[0]!.line).toBe(9);
     expect(matched[1]!.impacts[0]!.confidence).toBe("confirmed");
+  });
+
+  it("scans the first eligible path per inode without consuming the file limit twice", () => {
+    const dir = makeDir();
+    const target = join(dir, "client.ts");
+    writeFileSync(target, 'fetch("/items/1", { method: "DELETE" });');
+    symlinkSync(target, join(dir, "b.ts"));
+    symlinkSync(target, join(dir, "a.ts"));
+    linkSync(target, join(dir, "other.ts"));
+
+    const scan = scanConsumerDirectory(dir, makeConfig());
+    expect(scan.coverage.filesScanned).toBe(1);
+    const limited = scanConsumerDirectory(dir, makeConfig({ maxFiles: 1 }));
+    expect(limited.coverage.truncated).toBe(false);
+    expect(limited.calls).toEqual(scan.calls);
+    expect(scan.coverage.skipReasons["duplicate-file"]).toBe(3);
+    expect(scan.calls.map((call) => call.file)).toEqual(["a.ts"]);
+    const [change] = attachConsumerImpacts([{
+      id: "SS-1",
+      ruleId: "operation-removed",
+      severity: "breaking",
+      method: "DELETE",
+      path: "/items/{id}",
+      pointer: "/paths/~1items~1{id}/delete",
+      direction: "operation",
+      summary: "DELETE removed",
+      reason: "removed",
+      impacts: []
+    }], scan.calls);
+    expect(change!.impacts).toHaveLength(1);
   });
 
   it("refuses to follow symlinks pointing outside the consumer root", () => {

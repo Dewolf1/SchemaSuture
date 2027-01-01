@@ -113,6 +113,7 @@ export function walkConsumerDirectory(consumerDir: string, options: WalkOptions)
   const startTime = Date.now();
   const files: Array<{ absolutePath: string; relativePath: string; device: number; inode: number }> = [];
   const skipReasons: Record<string, number> = {};
+  const visitedFiles = new Set<string>();
   const visitedDirs = new Set<string>([rootRealPath]);
   let filesSkipped = 0;
   let truncated = false;
@@ -240,12 +241,21 @@ export function walkConsumerDirectory(consumerDir: string, options: WalkOptions)
         continue;
       }
 
+      // Keep the first eligible path in traversal order, even at the file limit.
+      const identity = `${targetStat.dev}:${targetStat.ino}`;
+      if (visitedFiles.has(identity)) {
+        filesSkipped += 1;
+        incrementReason(skipReasons, "duplicate-file");
+        continue;
+      }
+
       if (files.length >= options.maxFiles) {
         truncated = true;
         truncationReason = `Maximum file limit (${options.maxFiles}) reached.`;
         break;
       }
 
+      visitedFiles.add(identity);
       files.push({
         absolutePath: targetPath,
         device: targetStat.dev,
