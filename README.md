@@ -249,6 +249,7 @@ On the tiny labeled fixture in `tests/scanner.test.ts` (3 positive `DELETE /v1/o
 3. **TypeScript files only:** Scans `.ts`, `.tsx`, `.mts`, and `.cts` files; plain `.js`/`.jsx` consumers are skipped.
 4. **No remote `$ref` resolution:** Multi-file OpenAPI bundles must be bundled locally beforehand.
 5. **No semantic regex equivalence:** `pattern` and `format` changes are conservatively classified as `potential`.
+6. **Cookie parameters are inferred from the spec only:** a changed `cookie` parameter is matched to the operation's calls and reported as `probable`. SchemaSuture does not inspect runtime `Cookie` headers, so it cannot confirm which cookie value a caller sends.
 
 ## Roadmap / Next Three Enhancements
 
