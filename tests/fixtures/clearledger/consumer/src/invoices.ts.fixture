@@ -1,0 +1,90 @@
+import axios from "axios";
+import { BILLING_API_BASE, rawLedgerFetch } from "./http";
+
+const LEDGER_BASE = "https://billing.clearledger.example.com";
+
+// TP: DELETE /v2/invoices/{invoiceId} removed (local const endpoint).
+export async function voidDraftInvoice(invoiceId: string): Promise<number> {
+  const endpoint = `/v2/invoices/${invoiceId}`;
+  const res = await fetch(`${LEDGER_BASE}${endpoint}`, { method: "DELETE" });
+  return res.status;
+}
+
+// TN: Unrelated third-party service sharing the exact same path shape!
+export async function voidThirdPartyInvoice(invoiceId: string): Promise<Response> {
+  const endpoint = `/v2/invoices/${invoiceId}`;
+  return axios.delete(`https://other-vendor.example.org${endpoint}`);
+}
+
+// TP: GET /v2/invoices/{invoiceId} response customerEmail became nullable (inline nested read).
+export async function loadInvoiceEmail(invoiceId: string): Promise<string> {
+  const res = await fetch(`${LEDGER_BASE}/v2/invoices/${invoiceId}`);
+  return (await res.json()).customerEmail.toLowerCase();
+}
+
+// TP: GET /v2/invoices missing required query param apiVersion + dynamic query string should be probable, not confirmed!
+export async function searchInvoicesDynamic(params: URLSearchParams): Promise<unknown> {
+  const res = await fetch(`${LEDGER_BASE}/v2/invoices?${params.toString()}`, {
+    headers: { "X-Workspace-Id": "ws_1" }
+  });
+  return res.json();
+}
+
+// TP: POST /v2/invoices omits nested required billingAddress.postalCode, sends removed state enum "void" (via allOf-$ref), sends removed legacyMemo!
+export async function submitInvoice(customerId: string): Promise<unknown> {
+  const res = await fetch(`${LEDGER_BASE}/v2/invoices`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      customerId,
+      amountCents: 4200,
+      state: "void",
+      currency: "USD",
+      legacyMemo: "PO-99",
+      billingAddress: {
+        country: "US",
+        city: "Austin"
+      }
+    })
+  });
+  return res.json();
+}
+
+// TP via axios.create().request(): DELETE /v2/invoices/{invoiceId} removed.
+export async function voidViaAxiosRequest(invoiceId: string): Promise<unknown> {
+  const client = axios.create({ baseURL: LEDGER_BASE });
+  return client.request({ method: "DELETE", url: `/v2/invoices/${invoiceId}` });
+}
+
+// Known limitation: cross-file helper call (rawLedgerFetch wraps fetch in ./http.ts).
+export async function voidViaCrossFileHelper(invoiceId: string): Promise<Response> {
+  return rawLedgerFetch(`/v2/invoices/${invoiceId}`, "DELETE");
+}
+
+// Known limitation: imported base URL constant (must be flagged unresolved, not silently mangled to /{}/v2/...).
+export async function fetchWithImportedBase(invoiceId: string): Promise<Response> {
+  return fetch(`${BILLING_API_BASE}/v2/invoices/${invoiceId}`, { method: "DELETE" });
+}
+
+// Dynamic method: must be flagged unresolved, not silently assumed GET.
+export async function callWithDynamicMethod(invoiceId: string, method: string): Promise<Response> {
+  return fetch(`${LEDGER_BASE}/v2/invoices/${invoiceId}`, { method });
+}
+
+// Wrapper call with non-breaking GET /v2/invoices/{invoiceId} reading only stable `id`.
+const ledger = {
+  async call(_opts: { method: string; url: string }): Promise<Record<string, unknown>> {
+    return {};
+  }
+};
+export async function checkInvoiceId(invoiceId: string): Promise<string> {
+  const inv = await ledger.call({ method: "GET", url: `/v2/invoices/${invoiceId}` });
+  return String(inv.id);
+}
+
+// Recursive schema consumer: reads removed `name` on CategoryNode.
+export async function loadCategoryName(): Promise<string> {
+  const res = await fetch(`${LEDGER_BASE}/v2/categories/tree`);
+  const node = await res.json();
+  return node.name;
+}

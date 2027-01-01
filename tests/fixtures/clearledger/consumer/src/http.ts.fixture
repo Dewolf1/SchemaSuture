@@ -1,0 +1,6 @@
+// Shared constant & helper (intentionally cross-file to evaluate real limitations).
+export const BILLING_API_BASE = "https://billing.clearledger.example.com";
+
+export async function rawLedgerFetch(path: string, method = "GET"): Promise<Response> {
+  return fetch(`${BILLING_API_BASE}${path}`, { method });
+}

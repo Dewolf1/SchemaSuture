@@ -1,0 +1,178 @@
+openapi: 3.1.0
+info:
+  title: ClearLedger Billing API (Synthetic Review Fixture)
+  version: 1.0.0
+  description: Independently designed realistic offline synthetic contract for SchemaSuture review. Not production data.
+paths:
+  /v2/invoices:
+    get:
+      operationId: listInvoices
+      parameters:
+        - $ref: "#/components/parameters/WorkspaceHeader"
+        - name: state
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/InvoiceState"
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Invoice page
+          headers:
+            X-Request-Id:
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Invoice"
+                  nextCursor:
+                    type: [string, "null"]
+    post:
+      operationId: createInvoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInvoiceRequest"
+      responses:
+        "201":
+          description: Created invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+  /v2/invoices/{invoiceId}:
+    get:
+      operationId: getInvoice
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Single invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+    delete:
+      operationId: voidInvoice
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Voided
+  /v2/categories/tree:
+    get:
+      operationId: getCategoryTree
+      responses:
+        "200":
+          description: Category tree
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryNode"
+components:
+  parameters:
+    WorkspaceHeader:
+      name: X-Workspace-Id
+      in: header
+      required: true
+      schema:
+        type: string
+  schemas:
+    InvoiceState:
+      type: string
+      enum: [draft, open, paid, void]
+    BillingAddress:
+      type: object
+      required: [country, city]
+      properties:
+        country:
+          type: string
+          minLength: 2
+          maxLength: 2
+        city:
+          type: string
+    Invoice:
+      type: object
+      required: [id, state, amountCents, customerEmail]
+      properties:
+        id:
+          type: string
+        state:
+          $ref: "#/components/schemas/InvoiceState"
+        amountCents:
+          type: integer
+          minimum: 0
+        customerEmail:
+          type: string
+          format: email
+        billingAddress:
+          $ref: "#/components/schemas/BillingAddress"
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+    CreateInvoiceRequest:
+      type: object
+      required: [customerId, amountCents, state, billingAddress]
+      properties:
+        customerId:
+          type: string
+        amountCents:
+          type: integer
+          minimum: 1
+        state:
+          allOf:
+            - $ref: "#/components/schemas/InvoiceState"
+          description: Initial state (OpenAPI 3.0-style $ref annotation wrapper)
+        currency:
+          type: string
+          const: USD
+        billingAddress:
+          $ref: "#/components/schemas/BillingAddress"
+        legacyMemo:
+          type: string
+        discountCode:
+          type: string
+          minLength: 3
+        metadata:
+          type: object
+          properties:
+            source:
+              type: string
+    CategoryNode:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryNode"

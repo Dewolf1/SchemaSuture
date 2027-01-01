@@ -1,0 +1,173 @@
+openapi: 3.0.3
+info:
+  title: Meridian Commerce API
+  version: 2.0.0
+  description: Proposed API specification with breaking, potential, compatible, and unsupported changes.
+paths:
+  /v1/users/{userId}:
+    get:
+      operationId: getUser
+      summary: Retrieve a customer profile
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: region
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: User not found
+  /v1/orders:
+    get:
+      operationId: listOrders
+      summary: List orders for the current tenant
+      parameters:
+        - name: tenantId
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Order list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+    post:
+      operationId: createOrder
+      summary: Create a new order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+  /v1/orders/{orderId}:
+    get:
+      operationId: getOrder
+      summary: Retrieve a single order
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Order detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+  /v1/health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+components:
+  schemas:
+    User:
+      type: object
+      required:
+        - id
+        - displayName
+        - email
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        email:
+          type: string
+          nullable: true
+          format: email
+        updatedAt:
+          type: string
+          format: date-time
+    Order:
+      type: object
+      required:
+        - id
+        - status
+        - totalCents
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum:
+            - pending
+            - paid
+            - shipped
+            - on_hold
+        totalCents:
+          type: integer
+          minimum: 0
+    CreateOrderRequest:
+      type: object
+      required:
+        - userId
+        - totalCents
+        - priority
+        - currency
+      properties:
+        userId:
+          type: string
+        totalCents:
+          type: integer
+          minimum: 1
+        currency:
+          type: string
+          enum:
+            - USD
+            - EUR
+        priority:
+          type: string
+          enum:
+            - standard
+            - express
+        notes:
+          type: string
+          maxLength: 500
+        couponCode:
+          type: string
+        paymentMethod:
+          oneOf:
+            - type: object
+              properties:
+                cardLast4:
+                  type: string
+            - type: object
+              properties:
+                bankRef:
+                  type: string

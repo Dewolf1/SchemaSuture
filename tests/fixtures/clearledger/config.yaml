@@ -1,0 +1,9 @@
+baseUrls:
+  - https://billing.clearledger.example.com
+wrapperPatterns:
+  - callee: ledger.call
+    optionsArgIndex: 0
+    baseUrl: https://billing.clearledger.example.com
+maxFiles: 200
+maxFileSizeBytes: 262144
+maxScanMs: 10000

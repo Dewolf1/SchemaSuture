@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# Local development / private configuration
+.env
+.env.*
+.agents/
+.aws/
+.codex/
+ANTIGRAVITY_PROMPT.md
+INDEPENDENT_REVIEW_RESULT.md

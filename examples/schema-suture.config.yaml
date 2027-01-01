@@ -1,0 +1,11 @@
+baseUrls:
+  - https://api.meridian.example.com
+wrapperPatterns:
+  - callee: apiClient.request
+    optionsArgIndex: 0
+    baseUrl: https://api.meridian.example.com
+ignorePaths:
+  - src/fixtures
+maxFiles: 500
+maxFileSizeBytes: 524288
+maxScanMs: 10000

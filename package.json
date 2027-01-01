@@ -1,0 +1,48 @@
+{
+  "name": "schema-suture",
+  "version": "0.1.0",
+  "description": "Local-first OpenAPI compatibility & TypeScript consumer impact analyzer",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "schema-suture": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "prepack": "npm run build",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "demo": "node dist/cli.js diff examples/openapi-v1.yaml examples/openapi-v2.yaml --consumer examples/consumer --config examples/schema-suture.config.yaml --format text --fail-on none",
+    "demo:json": "node dist/cli.js diff examples/openapi-v1.yaml examples/openapi-v2.yaml --consumer examples/consumer --config examples/schema-suture.config.yaml --format json --fail-on none",
+    "demo:md": "node dist/cli.js diff examples/openapi-v1.yaml examples/openapi-v2.yaml --consumer examples/consumer --config examples/schema-suture.config.yaml --format markdown --fail-on none",
+    "demo:sarif": "node dist/cli.js diff examples/openapi-v1.yaml examples/openapi-v2.yaml --consumer examples/consumer --config examples/schema-suture.config.yaml --format sarif --fail-on none",
+    "check": "npm run lint && npm run typecheck && npm run build && npm test"
+  },
+  "dependencies": {
+    "typescript": "^5.8.2",
+    "yaml": "^2.7.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "@types/node": "^22.13.10",
+    "eslint": "^9.22.0",
+    "typescript-eslint": "8.26.1",
+    "vitest": "^3.0.9"
+  }
+}
